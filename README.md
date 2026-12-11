@@ -36,6 +36,22 @@ to [GitLab](https://gitlab.com/michaelsanford/Trayage) and
 
 ## Install
 
+### PowerShell (recommended)
+
+```powershell
+Invoke-WebRequest https://www.michaelsanford.com/Trayage/install.ps1 -OutFile install.ps1
+.\install.ps1
+```
+
+Downloading first lets you inspect `install.ps1` before running it (if Windows PowerShell's
+execution policy blocks local scripts, run `pwsh .\install.ps1` or
+`powershell -ExecutionPolicy Bypass -File .\install.ps1`). The script enforces TLS 1.3, downloads
+the latest release for your architecture (`win-x64` or `win-arm64`), verifies `SHA256SUMS` (plus
+GitHub attestations and `cosign` signatures when `gh` / `cosign` are installed), installs into
+`%LOCALAPPDATA%\Programs\Trayage`, updates your Start Menu shortcut, and launches Trayage.
+
+### Manual download
+
 Grab the latest build from the [**Releases**](https://github.com/michaelsanford/Trayage/releases)
 page: download the `.zip` for your architecture (`win-x64` for most PCs, `win-arm64` for
 Arm devices), unzip it anywhere, and run `Trayage.exe`. The build is self-contained — no

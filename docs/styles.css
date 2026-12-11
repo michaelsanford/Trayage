@@ -98,6 +98,14 @@ h1 { font-family: var(--font-display); font-weight: 600; font-size: 40px; line-h
 @media (max-width: 600px) { h1 { font-size: 32px; line-height: 40px; } }
 .lede { margin-top: 16px; font-size: 18px; line-height: 28px; color: var(--text-2); max-width: 32em; }
 .cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; }
+.install-cmd {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  margin-top: 12px; padding: 10px 14px; max-width: 640px;
+  background: #0c0c0c; border: 1px solid var(--divider); border-radius: 6px;
+}
+.install-cmd pre { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 20px; color: #cccccc; overflow-x: auto; }
+.install-cmd .ps { color: #767676; user-select: none; }
+.install-src { font-size: 12px; color: var(--text-3); white-space: nowrap; }
 .meta { margin-top: 16px; font-size: 13px; line-height: 20px; color: var(--text-3); }
 
 /* ---------- Desktop corner: the flyout above the taskbar ---------- */
