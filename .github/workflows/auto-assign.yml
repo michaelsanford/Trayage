@@ -1,11 +1,11 @@
 name: Auto-assign PRs
 
-# GitHub has no native repo setting to auto-assign every PR on a personal repo
-# (CODEOWNERS only requests reviewers and skips the PR author). Runs on
-# pull_request_target without checking out PR code so fork and Dependabot PRs
-# also receive the write token needed to set assignees safely.
+# Assigns same-repo PRs to the repository owner. Dependabot PRs are assigned
+# natively in .github/dependabot.yml; fork PRs receive a read-only token on
+# pull_request and are skipped cleanly (pull_request_target is restricted on
+# public repositories by default).
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened]
 
 permissions:
@@ -14,6 +14,7 @@ permissions:
 jobs:
   assign:
     name: Assign to repository owner
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
