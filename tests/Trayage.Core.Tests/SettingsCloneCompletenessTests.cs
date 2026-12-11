@@ -84,6 +84,11 @@ public sealed class SettingsCloneCompletenessTests
             return (current as int? ?? 0) + 7;
         }
 
+        if (underlying == typeof(DateTimeOffset))
+        {
+            return (current as DateTimeOffset? ?? DateTimeOffset.UnixEpoch).AddHours(13);
+        }
+
         if (underlying.IsEnum)
         {
             return Enum.GetValues(underlying).Cast<object>().First(v => !v.Equals(current));

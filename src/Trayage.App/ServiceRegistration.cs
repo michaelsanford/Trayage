@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Trayage.App.Notifications;
+using Trayage.App.Services;
 using Trayage.App.Tray;
 using Trayage.App.ViewModels;
 using Trayage.App.Views;
@@ -12,6 +13,7 @@ using Trayage.Core.Providers.Bitbucket;
 using Trayage.Core.Providers.GitHub;
 using Trayage.Core.Providers.GitLab;
 using Trayage.Core.Security;
+using Trayage.Core.Updates;
 
 namespace Trayage.App;
 
@@ -38,6 +40,13 @@ internal static class ServiceRegistration
         builder.Services.AddSingleton<NotificationRuleEngine>();
         builder.Services.AddSingleton<IToastNotifier, WindowsToastNotifier>();
         builder.Services.AddHostedService<InboxPollingService>();
+
+        // Lightweight release update checker (weekly, opt-out in Settings -> About)
+        builder.Services.AddSingleton<IAppVersionProvider, AssemblyAppVersionProvider>();
+        builder.Services.AddSingleton<IUpdateChecker, GitHubReleaseUpdateChecker>();
+        builder.Services.AddSingleton<UpdateState>();
+        builder.Services.AddSingleton<UpdateCheckService>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<UpdateCheckService>());
 
         // Providers (Phase 3 & 7). Providers are per-account and come and go at runtime, so
         // instead of fixed singletons the factory builds them and the registry owns the live set.

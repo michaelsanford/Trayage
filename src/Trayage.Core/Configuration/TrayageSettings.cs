@@ -102,6 +102,15 @@ public sealed class TrayageSettings
     /// <summary>When true, the file logger captures Debug-level detail (applies on next launch).</summary>
     public bool VerboseLogging { get; set; }
 
+    /// <summary>When true, Trayage checks GitHub Releases once a week for a newer version.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>Latest release tag already surfaced in a one-time toast, so restarts don't re-notify.</summary>
+    public string? LastNotifiedUpdateVersion { get; set; }
+
+    /// <summary>UTC timestamp of the last completed update check, used to enforce the weekly cadence across restarts.</summary>
+    public DateTimeOffset? LastUpdateCheckUtc { get; set; }
+
     /// <summary>How the inbox flyout groups its items.</summary>
     public InboxGrouping Grouping { get; set; } = InboxGrouping.Repository;
 
@@ -179,6 +188,9 @@ public sealed class TrayageSettings
         StartWithWindows = StartWithWindows,
         FirstRunCompleted = FirstRunCompleted,
         VerboseLogging = VerboseLogging,
+        CheckForUpdates = CheckForUpdates,
+        LastNotifiedUpdateVersion = LastNotifiedUpdateVersion,
+        LastUpdateCheckUtc = LastUpdateCheckUtc,
         Grouping = Grouping,
         GroupByRepository = GroupByRepository,
         CollapsedInboxGroups = new List<string>(CollapsedInboxGroups),
