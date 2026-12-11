@@ -13,9 +13,9 @@
 
   <ItemGroup>
     <!-- Hosting/Logging abstractions and Options ship in the .NET 11 shared framework (NU1510). -->
-    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
     <PackageReference Include="Octokit" Version="14.0.0" />
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
   </ItemGroup>
 
 </Project>
