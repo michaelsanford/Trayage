@@ -171,8 +171,8 @@ Register one OAuth app per provider (once), then drop the identifiers into a git
   you must **disconnect and reconnect** (a refresh keeps the old scopes) for the new ones to
   take effect.
 - **GitLab.com** — *Preferences → Applications → Add new application.* Leave **Confidential**
-  **unchecked** (Trayage is a public client using the OAuth device flow), tick the **read_api**
-  (to-do inbox) and **read_user** (account username via `/user`) scopes, and copy the
+  **unchecked** (Trayage is a public client using the OAuth device flow), tick the **api**
+  (to-do inbox and marking to-dos done) and **read_user** (account username via `/user`) scopes, and copy the
   **Application ID**. The device flow needs **no redirect URI** and no secret.
 
 | Provider UI field | Config key | Release secret |
