@@ -318,36 +318,41 @@
   <section id="verify">
     <div class="wrap">
       <h2>Verifying a release</h2>
-      <p class="intro">Each release includes a GitHub build provenance attestation, a Sigstore cosign signature and a CycloneDX SBOM. <code>Verify-Release.ps1</code> in the repository checks all three.</p>
+      <p class="intro">Each release includes attested <code>SHA256SUMS</code>, GitHub build provenance, Sigstore cosign signatures on every archive and the SBOM, and a CycloneDX SBOM. <code>Verify-Release.ps1</code> in the repository checks all four.</p>
       <div class="body verify">
         <div class="term" role="img" aria-label="Output of Verify-Release.ps1 with every check passing">
           <div class="term-bar"><span class="term-tab">Windows PowerShell</span></div>
 <pre><span class="ps">PS C:\Downloads&gt;</span> .\Verify-Release.ps1
-<span class="c"># 1/3  GitHub Attestation</span>
+<span class="c"># 1/4  Checksums (SHA256SUMS)</span>
+  <span class="ok">[PASS]</span> trayage-v1.0.0-win-x64.zip
+  <span class="ok">[PASS]</span> SHA256SUMS provenance
+<span class="c"># 2/4  GitHub Attestation</span>
   <span class="ok">[PASS]</span> trayage-v1.0.0-win-x64.zip
   <span class="ok">[PASS]</span> trayage-v1.0.0-win-arm64.zip
-<span class="c"># 2/3  Cosign Keyless Signature</span>
+<span class="c"># 3/4  Cosign Keyless Signature</span>
   <span class="ok">[PASS]</span> trayage-v1.0.0-win-x64.zip
   <span class="ok">[PASS]</span> trayage-v1.0.0-win-arm64.zip
-<span class="c"># 3/3  SBOM Integrity (CycloneDX)</span>
+  <span class="ok">[PASS]</span> trayage-v1.0.0-sbom.cdx.json
+<span class="c"># 4/4  SBOM Integrity (CycloneDX)</span>
   <span class="ok">[PASS]</span> 84 dependency components listed
+  <span class="ok">[PASS]</span> SBOM attested for trayage-v1.0.0-win-x64.zip
 
   <span class="ok">Release v1.0.0 passed all verification checks.</span></pre>
         </div>
         <div class="checks">
           <div class="check">
-            <h3>Build provenance</h3>
-            <p>Shows which workflow, commit and runner built each archive.</p>
+            <h3>Checksums &amp; provenance</h3>
+            <p><code>SHA256SUMS</code> covers every file, and build provenance pins the exact workflow, commit and tag.</p>
             <code>gh attestation verify</code>
           </div>
           <div class="check">
-            <h3>Signature</h3>
-            <p>A Sigstore keyless signature issued through GitHub OIDC, so there is no long-lived signing key.</p>
+            <h3>Signatures</h3>
+            <p>Sigstore keyless signatures issued through GitHub OIDC for every archive and the SBOM, with no long-lived keys.</p>
             <code>cosign verify-blob</code>
           </div>
           <div class="check">
             <h3>Software bill of materials</h3>
-            <p>A CycloneDX SBOM listing every dependency is attached to each release.</p>
+            <p>A signed CycloneDX SBOM listing every dependency, attested against each archive.</p>
             <code>trayage-&lt;tag&gt;-sbom.cdx.json</code>
           </div>
         </div>
@@ -355,8 +360,11 @@
 
       <div class="manual">
         <h3>Running the checks by hand</h3>
-<pre class="codeblock"><span class="c"># 1. GitHub build provenance</span>
-gh attestation verify trayage-v1.0.0-win-x64.zip --repo michaelsanford/Trayage
+<pre class="codeblock"><span class="c"># 1. GitHub build provenance (pinned to release.yml at that tag)</span>
+gh attestation verify trayage-v1.0.0-win-x64.zip `
+  --repo michaelsanford/Trayage `
+  --signer-workflow michaelsanford/Trayage/.github/workflows/release.yml `
+  --source-ref refs/tags/v1.0.0
 
 <span class="c"># 2. cosign keyless signature (the identity is the release workflow at that tag)</span>
 cosign verify-blob `
