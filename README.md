@@ -89,6 +89,10 @@ Each release ships with build provenance, a cosign signature, and a CycloneDX SB
   actually controlled). The rest cover notification classes and sound, how the inbox groups
   its items and whether read ones show, poll cadence, light/dark/system theme, "start with Windows", and
   verbose logging.
+- **Update notifications** — Trayage checks GitHub Releases once a week (with no account data
+  sent) and surfaces a one-time toast, a tray menu entry, and a direct platform download link in
+  **Settings → About** when a newer release is published. Turn automatic checks off anytime in
+  **Settings → About**.
 - **Secure tokens** — OAuth tokens are encrypted at rest with Windows DPAPI, keyed per
   account; nothing is stored in plaintext.
 
@@ -187,17 +191,19 @@ stored separately and DPAPI-encrypted (see [data storage](#where-trayage-stores-
 
 Every tagged release is built in GitHub Actions and published with supply-chain evidence:
 
-- **GitHub build-provenance attestation** for each `.zip` (proves which workflow, commit, and runner produced it).
-- **cosign keyless signature** — a `.zip.bundle` next to each archive (Sigstore, GitHub OIDC, no long-lived keys).
-- **CycloneDX SBOM** (`trayage-<tag>-sbom.cdx.json`) listing the dependency graph.
+- **Checksums (`SHA256SUMS`)** covering every release asset, with GitHub build provenance attached.
+- **GitHub build-provenance attestation** for each `.zip` (pinned to this repository's `release.yml` workflow and tag).
+- **cosign keyless signature** — a `.bundle` next to each `.zip` and the SBOM (Sigstore, GitHub OIDC, no long-lived keys).
+- **CycloneDX SBOM** (`trayage-<tag>-sbom.cdx.json`) listing the dependency graph and attested against each archive.
 
 ### One command
 
-[`Verify-Release.ps1`](Verify-Release.ps1) downloads the release assets and checks all three:
+[`Verify-Release.ps1`](Verify-Release.ps1) downloads the release assets and runs all four checks:
 
 ```powershell
-./Verify-Release.ps1                 # latest release
-./Verify-Release.ps1 -Tag v1.0.0     # a specific tag
+./Verify-Release.ps1                       # latest release, all architectures
+./Verify-Release.ps1 -Tag v1.0.0           # a specific tag
+./Verify-Release.ps1 -Tag v1.0.0 -Rid win-x64
 ```
 
 It needs [`gh`](https://cli.github.com/) and [`cosign`](https://docs.sigstore.dev/cosign/installation/) on `PATH`
@@ -206,15 +212,25 @@ It needs [`gh`](https://cli.github.com/) and [`cosign`](https://docs.sigstore.de
 ### By hand
 
 ```powershell
-# 1. Build provenance
-gh attestation verify trayage-v1.0.0-win-x64.zip --repo michaelsanford/Trayage
+# 1. Build provenance (pinned to release.yml at that tag)
+gh attestation verify trayage-v1.0.0-win-x64.zip `
+  --repo michaelsanford/Trayage `
+  --signer-workflow michaelsanford/Trayage/.github/workflows/release.yml `
+  --source-ref refs/tags/v1.0.0
 
-# 2. cosign signature (identity = the release workflow at that tag)
+# 2. cosign signature (identity = the release workflow at that tag; repeat for the SBOM)
 cosign verify-blob `
   --bundle trayage-v1.0.0-win-x64.zip.bundle `
   --certificate-identity "https://github.com/michaelsanford/Trayage/.github/workflows/release.yml@refs/tags/v1.0.0" `
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" `
   trayage-v1.0.0-win-x64.zip
+
+# 3. SBOM attestation bound to the archive
+gh attestation verify trayage-v1.0.0-win-x64.zip `
+  --repo michaelsanford/Trayage `
+  --predicate-type "https://cyclonedx.org/bom" `
+  --signer-workflow michaelsanford/Trayage/.github/workflows/release.yml `
+  --source-ref refs/tags/v1.0.0
 ```
 
 ## Known limitations
