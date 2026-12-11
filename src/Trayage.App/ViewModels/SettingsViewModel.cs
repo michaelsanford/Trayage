@@ -1,7 +1,7 @@
 using System.IO;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Reflection;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Trayage.App.Notifications;
@@ -11,6 +11,7 @@ using Trayage.Core.Inbox;
 using Trayage.Core.Models;
 using Trayage.Core.Notifications;
 using Trayage.Core.Providers;
+using Trayage.Core.Updates;
 
 // ReSharper disable UnusedParameterInPartialMethod
 
@@ -48,6 +49,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly ProviderRegistry _registry;
     private readonly InboxService _inboxService;
     private readonly IToastNotifier _notifier;
+    private readonly UpdateState _updateState;
+    private readonly UpdateCheckService _updateCheckService;
+    private readonly IAppVersionProvider _versionProvider;
     private bool _loading;
 
     [ObservableProperty] private bool _notifyReviewRequests;
@@ -67,19 +71,36 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _showReadItems;
     [ObservableProperty] private bool _surfaceRecentlyModified;
 
+    [ObservableProperty] private bool _checkForUpdates;
+    [ObservableProperty] private bool _isCheckingForUpdates;
+    [ObservableProperty] private string _updateStatusMessage = string.Empty;
+    [ObservableProperty] private bool _hasAvailableUpdate;
+    [ObservableProperty] private string _availableUpdateTitle = string.Empty;
+    [ObservableProperty] private string _availableUpdateMessage = string.Empty;
+    [ObservableProperty] private string _downloadUpdateButtonText = "Download";
+    [ObservableProperty] private bool _hasDirectDownloadUrl;
+
     public SettingsViewModel(
         ISettingsStore settings,
         ProviderRegistry registry,
         InboxService inboxService,
-        IToastNotifier notifier)
+        IToastNotifier notifier,
+        UpdateState updateState,
+        UpdateCheckService updateCheckService,
+        IAppVersionProvider versionProvider)
     {
         _settings = settings;
         _registry = registry;
         _inboxService = inboxService;
         _notifier = notifier;
+        _updateState = updateState;
+        _updateCheckService = updateCheckService;
+        _versionProvider = versionProvider;
 
         Load();
         LoadAccounts();
+        _updateState.Changed += OnUpdateStateChanged;
+        SyncUpdateState();
     }
 
     /// <summary>Raised when an inbox display option (grouping / show-read) changes.</summary>
@@ -104,11 +125,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool ToastsUnavailable => !_notifier.IsAvailable;
 
     /// <summary>The running build, shown on the About page.</summary>
-    public string AppVersion =>
-        Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-            is { Length: > 0 } informational
-            ? informational.Split('+')[0]
-            : Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
+    public string AppVersion => _versionProvider.CurrentVersion;
 
     /// <summary>
     /// Re-checks toast availability. Called when the window is shown so installing the
@@ -124,6 +141,54 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [RelayCommand]
     private static void OpenReleases() => InboxViewModel.OpenUrl($"{ProjectUrl}/releases");
+
+    [RelayCommand]
+    private async Task CheckForUpdatesAsync()
+    {
+        if (IsCheckingForUpdates)
+        {
+            return;
+        }
+
+        IsCheckingForUpdates = true;
+        UpdateStatusMessage = "Checking for updates…";
+        try
+        {
+            var result = await _updateCheckService.CheckNowAsync(CancellationToken.None);
+            UpdateStatusMessage = result.Status switch
+            {
+                UpdateCheckStatus.UpdateAvailable => $"Trayage {result.LatestVersion} is available.",
+                UpdateCheckStatus.UpToDate => "You're up to date.",
+                UpdateCheckStatus.Failed => result.ErrorMessage ?? "Update check failed.",
+                _ => string.Empty,
+            };
+        }
+        finally
+        {
+            IsCheckingForUpdates = false;
+        }
+    }
+
+    [RelayCommand]
+    private void DownloadAvailableUpdate()
+    {
+        var update = _updateState.AvailableUpdate;
+        var target = update?.DownloadUrl ?? update?.ReleaseUrl;
+        if (!string.IsNullOrEmpty(target))
+        {
+            InboxViewModel.OpenUrl(target);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenAvailableUpdateReleaseNotes()
+    {
+        var url = _updateState.AvailableUpdate?.ReleaseUrl;
+        if (!string.IsNullOrEmpty(url))
+        {
+            InboxViewModel.OpenUrl(url);
+        }
+    }
 
     /// <summary>
     /// Creates an account row, registers a provider for it, and immediately starts its connect
@@ -302,6 +367,8 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     partial void OnVerboseLoggingChanged(bool value) => Persist();
 
+    partial void OnCheckForUpdatesChanged(bool value) => Persist();
+
     partial void OnSelectedInboxGroupingChanged(InboxGrouping value)
     {
         if (_loading)
@@ -387,6 +454,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         SelectedTheme = s.Theme;
         VerboseLogging = s.VerboseLogging;
+        CheckForUpdates = s.CheckForUpdates;
         SelectedInboxGrouping = s.Grouping;
         ShowReadItems = s.ShowReadItems;
         SurfaceRecentlyModified = s.SurfaceRecentlyModified;
@@ -407,6 +475,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         s.PollIntervalSeconds = PollIntervalSeconds;
         s.Theme = SelectedTheme;
         s.VerboseLogging = VerboseLogging;
+        s.CheckForUpdates = CheckForUpdates;
         s.Grouping = SelectedInboxGrouping;
         s.ShowReadItems = ShowReadItems;
         s.SurfaceRecentlyModified = SurfaceRecentlyModified;
@@ -420,5 +489,38 @@ public sealed partial class SettingsViewModel : ObservableObject
         s.Notifications.Sound = SelectedNotificationSound;
         s.Notifications.Volume = NotificationVolume;
         _settings.Save(s);
+    }
+
+    private void OnUpdateStateChanged(object? sender, EventArgs e)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess())
+        {
+            _ = dispatcher.InvokeAsync(SyncUpdateState);
+            return;
+        }
+
+        SyncUpdateState();
+    }
+
+    private void SyncUpdateState()
+    {
+        var update = _updateState.AvailableUpdate;
+        HasAvailableUpdate = update is not null;
+        if (update is null)
+        {
+            AvailableUpdateTitle = string.Empty;
+            AvailableUpdateMessage = string.Empty;
+            DownloadUpdateButtonText = "Download";
+            HasDirectDownloadUrl = false;
+            return;
+        }
+
+        AvailableUpdateTitle = $"Trayage {update.LatestVersion} is available";
+        HasDirectDownloadUrl = !string.IsNullOrEmpty(update.DownloadUrl);
+        DownloadUpdateButtonText = $"Download ({update.PlatformRid})";
+        AvailableUpdateMessage = HasDirectDownloadUrl
+            ? $"A newer release is ready for {update.PlatformRid} (you are on {update.CurrentVersion})."
+            : $"A newer release is available on GitHub (you are on {update.CurrentVersion}).";
     }
 }

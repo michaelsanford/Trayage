@@ -5,6 +5,7 @@ using Trayage.App.Views;
 using Trayage.Core.Configuration;
 using Trayage.Core.Inbox;
 using Trayage.Core.Providers;
+using Trayage.Core.Updates;
 #if DEBUG
 using Trayage.Core.Models;
 using Trayage.Core.Notifications;
@@ -33,6 +34,7 @@ internal sealed class TrayController(IServiceProvider services, TrayIconService 
         tray.LeftClicked += () => Flyout.Toggle();
         tray.OpenInboxRequested += ShowInbox;
         tray.RefreshRequested += RefreshInbox;
+        tray.DownloadUpdateRequested += OpenAvailableUpdate;
         tray.SettingsRequested += ShowSettings;
 #if DEBUG
         tray.InjectRequested += InjectItem;
@@ -48,9 +50,27 @@ internal sealed class TrayController(IServiceProvider services, TrayIconService 
         // catches sign-in/out; the registry one catches accounts being added or removed.
         services.GetRequiredService<InboxState>().Changed += OnInboxStateChanged;
         services.GetRequiredService<ProviderRegistry>().Changed += (_, _) => RefreshStatus();
+        services.GetRequiredService<UpdateState>().Changed += (_, _) => RefreshUpdateMenu();
 
         tray.SetReady(true);
         RefreshStatus();
+        RefreshUpdateMenu();
+    }
+
+    private void RefreshUpdateMenu()
+    {
+        var update = services.GetRequiredService<UpdateState>().AvailableUpdate;
+        tray.SetAvailableUpdate(update?.LatestVersion, update?.PlatformRid);
+    }
+
+    private void OpenAvailableUpdate()
+    {
+        var update = services.GetRequiredService<UpdateState>().AvailableUpdate;
+        var target = update?.DownloadUrl ?? update?.ReleaseUrl;
+        if (!string.IsNullOrEmpty(target))
+        {
+            InboxViewModel.OpenUrl(target);
+        }
     }
 
     public void ShowInbox() => Flyout.ShowNearTray();

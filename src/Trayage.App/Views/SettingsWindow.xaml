@@ -705,16 +705,58 @@
                         <TextBlock Text="Trayage gathers your GitHub, Bitbucket Cloud, and GitLab activity into one tray inbox."
                                    Style="{StaticResource PageDescriptionTextStyle}" />
 
+                        <StackPanel Margin="0,0,0,16"
+                                    Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BoolToVisibility}}">
+                            <ui:InfoBar Severity="Informational"
+                                        IsOpen="True"
+                                        IsClosable="False"
+                                        Title="{Binding AvailableUpdateTitle}"
+                                        Message="{Binding AvailableUpdateMessage}" />
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <ui:Button Content="{Binding DownloadUpdateButtonText}"
+                                           Icon="{ui:SymbolIcon ArrowDownload24}"
+                                           Appearance="Primary"
+                                           Margin="0,0,8,0"
+                                           Command="{Binding DownloadAvailableUpdateCommand}"
+                                           Visibility="{Binding HasDirectDownloadUrl, Converter={StaticResource BoolToVisibility}}" />
+                                <ui:Button Content="Release notes"
+                                           Icon="{ui:SymbolIcon Open24}"
+                                           Command="{Binding OpenAvailableUpdateReleaseNotesCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+
                         <ui:CardControl Style="{StaticResource SettingsCardStyle}">
                             <ui:CardControl.Header>
                                 <StackPanel>
                                     <TextBlock Text="Version" Style="{StaticResource CardTitleTextStyle}" />
                                     <TextBlock Text="{Binding AppVersion}" Style="{StaticResource MonoCaptionTextStyle}" />
+                                    <TextBlock Text="{Binding UpdateStatusMessage}"
+                                               Style="{StaticResource CaptionTextStyle}"
+                                               Margin="0,4,0,0"
+                                               Visibility="{Binding UpdateStatusMessage, Converter={StaticResource EmptyStringToCollapsed}}" />
                                 </StackPanel>
                             </ui:CardControl.Header>
-                            <ui:Button Content="Releases"
-                                       Icon="{ui:SymbolIcon Tag24}"
-                                       Command="{Binding OpenReleasesCommand}" />
+                            <StackPanel Orientation="Horizontal">
+                                <ui:Button Content="Check for updates"
+                                           Icon="{ui:SymbolIcon ArrowSync24}"
+                                           Margin="0,0,8,0"
+                                           Command="{Binding CheckForUpdatesCommand}"
+                                           IsEnabled="{Binding IsCheckingForUpdates, Converter={StaticResource InverseBool}}" />
+                                <ui:Button Content="Releases"
+                                           Icon="{ui:SymbolIcon Tag24}"
+                                           Command="{Binding OpenReleasesCommand}" />
+                            </StackPanel>
+                        </ui:CardControl>
+
+                        <ui:CardControl Style="{StaticResource SettingsCardStyle}">
+                            <ui:CardControl.Header>
+                                <StackPanel>
+                                    <TextBlock Text="Check for updates automatically" Style="{StaticResource CardTitleTextStyle}" />
+                                    <TextBlock Text="Checks GitHub Releases once a week for newer versions. No account data is sent."
+                                               Style="{StaticResource CaptionTextStyle}" />
+                                </StackPanel>
+                            </ui:CardControl.Header>
+                            <ui:ToggleSwitch IsChecked="{Binding CheckForUpdates}" />
                         </ui:CardControl>
 
                         <ui:CardControl Style="{StaticResource SettingsCardStyle}">

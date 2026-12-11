@@ -49,11 +49,14 @@ public sealed partial class TrayIconService : NotifyIconService
 
     // Menu entries that need the host (inbox, refresh, settings); disabled until SetReady(true).
     private readonly List<MenuItem> _hostDependentItems = [];
+    private MenuItem? _updateItem;
+    private Separator? _updateSeparator;
     private bool _ready;
 
     public event Action? LeftClicked;
     public event Action? OpenInboxRequested;
     public event Action? RefreshRequested;
+    public event Action? DownloadUpdateRequested;
     public event Action? SettingsRequested;
     public event Action? QuitRequested;
 
@@ -294,12 +297,60 @@ public sealed partial class TrayIconService : NotifyIconService
         }
     }
 
+    /// <summary>
+    /// Shows or hides the tray context-menu link for an available update. Safe to call from
+    /// any thread.
+    /// </summary>
+    public void SetAvailableUpdate(string? version, string? platformRid = null)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null)
+        {
+            return;
+        }
+
+        if (dispatcher.CheckAccess())
+        {
+            Apply();
+        }
+        else
+        {
+            _ = dispatcher.InvokeAsync(Apply);
+        }
+
+        void Apply()
+        {
+            if (_updateItem is null || _updateSeparator is null)
+            {
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(version))
+            {
+                _updateItem.Visibility = Visibility.Collapsed;
+                _updateSeparator.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            _updateItem.Header = platformRid is { Length: > 0 }
+                ? $"Download update ({version}, {platformRid})…"
+                : $"Download update ({version})…";
+            _updateItem.Visibility = Visibility.Visible;
+            _updateSeparator.Visibility = Visibility.Visible;
+        }
+    }
+
     private ContextMenu BuildContextMenu()
     {
         var menu = new ContextMenu();
         menu.Items.Add(HostDependent(CreateItem("Open inbox", () => OpenInboxRequested?.Invoke())));
         menu.Items.Add(HostDependent(CreateItem("Refresh now", () => RefreshRequested?.Invoke())));
         menu.Items.Add(new Separator());
+        _updateItem = CreateItem("Download update…", () => DownloadUpdateRequested?.Invoke());
+        _updateItem.Visibility = Visibility.Collapsed;
+        _updateSeparator = new Separator { Visibility = Visibility.Collapsed };
+        menu.Items.Add(_updateItem);
+        menu.Items.Add(_updateSeparator);
         menu.Items.Add(HostDependent(CreateItem("Settings…", () => SettingsRequested?.Invoke())));
         menu.Items.Add(new Separator());
 #if DEBUG
