@@ -1,0 +1,26 @@
+name: Auto-assign PRs
+
+# GitHub has no native repo setting to auto-assign every PR on a personal repo
+# (CODEOWNERS only requests reviewers and skips the PR author). Runs on
+# pull_request_target without checking out PR code so fork and Dependabot PRs
+# also receive the write token needed to set assignees safely.
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  assign:
+    name: Assign to repository owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Add assignee
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ASSIGNEE: ${{ github.repository_owner }}
+        run: gh pr edit "$PR_NUMBER" --repo "$REPO" --add-assignee "$ASSIGNEE"
