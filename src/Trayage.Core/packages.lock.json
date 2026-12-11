@@ -67,7 +67,6 @@
           "Microsoft.Extensions.Configuration.Binder": "11.0.1"
         }
       }
-    },
-    "net11.0-windows7.0/win-x64": {}
+    }
   }
 }
