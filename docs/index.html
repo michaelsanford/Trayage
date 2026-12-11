@@ -83,7 +83,7 @@
             Source on GitHub
           </a>
         </div>
-        <p class="meta">Windows 10 (1809 or later) and Windows 11, x64 and Arm64. MIT License.</p>
+        <p class="meta">Windows 10 (1809 or later) and Windows 11, x64 and Arm64. Self-contained zip — no installer or .NET runtime required. MIT License.</p>
       </div>
 
       <!-- A copy of InboxFlyout.xaml in its dark theme, open above the taskbar. -->
@@ -176,7 +176,7 @@
         <div class="spot-text">
           <h3>You decide what is worth an interruption</h3>
           <p>Each kind of activity has its own switch. Plenty of people keep review requests and mentions on and leave CI results off, but that is up to you.</p>
-          <p>You can also choose a sound and its volume, or skip the pop-up and only play the sound.</p>
+          <p>Pick from bundled chimes or Windows system sounds, adjust the volume, or choose toast-only, sound-only, or both.</p>
         </div>
         <div class="window" role="img" aria-label="The Notifications page of Trayage Settings, with switches for each kind of activity">
           <div class="win-title"><span>Trayage Settings</span></div>
@@ -196,6 +196,7 @@
               <div class="set-card"><div><div class="ct">Mentions and assignments</div><div class="cs">You were @-mentioned, or an issue or PR was assigned to you.</div></div><span class="sw on"></span></div>
               <div class="set-card"><div><div class="ct">CI / check status changes</div><div class="cs">A build or check finished on one of your pull requests.</div></div><span class="sw"></span></div>
               <div class="set-card"><div><div class="ct">All activity on watched repositories</div><div class="cs">Anything at all in the repositories you watch, even when you're not involved.</div></div><span class="sw"></span></div>
+              <div class="set-card"><div><div class="ct">Issues &amp; PRs I'm involved in</div><div class="cs">Follow-up activity on threads you authored or joined.</div></div><span class="sw on"></span></div>
             </div>
           </div>
         </div>
@@ -234,27 +235,27 @@
       <div class="cards">
         <article class="card">
           <h3>Group it your way</h3>
-          <p>Group the inbox by repository or by owner, or turn grouping off and read it newest first under Today and Yesterday.</p>
-        </article>
-        <article class="card">
-          <h3>Watched repositories</h3>
-          <p>Add a repository to your watch list to see everything that happens in it, including pull requests you are not part of.</p>
+          <p>Group the inbox by repository or by owner, or turn grouping off and read it newest first under Today and Yesterday. Collapsed groups stay collapsed across restarts.</p>
         </article>
         <article class="card">
           <h3>Mark as read</h3>
-          <p>Clear a single item, a whole group or the entire inbox. Read items stay dimmed in the list, or you can hide them.</p>
+          <p>Clear a single item, a whole group or the entire inbox (opening an item marks it read too). Syncs back to GitHub and GitLab, works offline, and resurfaces threads on genuine new activity.</p>
+        </article>
+        <article class="card">
+          <h3>Tray states &amp; recovery</h3>
+          <p>The three-bar icon shifts colour for unread items, caught-up, disconnected, or sync errors, and automatically re-adds itself if Explorer restarts.</p>
         </article>
         <article class="card">
           <h3>Encrypted tokens</h3>
-          <p>OAuth tokens are encrypted with Windows DPAPI, so only your Windows account on this PC can read them. They are never stored in plain text.</p>
+          <p>OAuth tokens are encrypted with Windows DPAPI, so only your Windows account on this PC can read them. They are never stored in plain text or written to logs.</p>
         </article>
         <article class="card">
           <h3>No flood on first run</h3>
-          <p>The first check after you connect an account takes note of what is already there instead of sending you a notification for every item.</p>
+          <p>The first check after launch establishes a baseline instead of flooding you with notifications for items already waiting.</p>
         </article>
         <article class="card">
-          <h3>Starts with Windows</h3>
-          <p>Turn on Start with Windows and Trayage is in the tray as soon as you sign in. Light, dark and system themes are included.</p>
+          <h3>Starts with Windows &amp; stays current</h3>
+          <p>Launch at sign-in with light, dark or system themes. An optional weekly check alerts you once when a new release ships, with a direct download link for your architecture.</p>
         </article>
       </div>
     </div>
@@ -264,7 +265,7 @@
   <section id="providers">
     <div class="wrap">
       <h2>Supported services</h2>
-      <p class="intro">Each service signs in the way it recommends for desktop apps. To add a second account on the same service, click Connect again.</p>
+      <p class="intro">Each service signs in the way it recommends for desktop apps. To add a second account on the same service, use Add account in Settings.</p>
       <div class="body providers">
         <div class="provider">
           <div class="ph"><svg class="gh" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-gh"/></svg><h3>GitHub</h3></div>
@@ -284,7 +285,7 @@
             <li>Pull requests you opened</li>
             <li>Review requests in watched repositories</li>
             <li>All activity in watched repositories</li>
-            <li>Watched repositories are set per account</li>
+            <li>Built-in per-account repository picker (no hand-typing owner/repo)</li>
           </ul>
         </div>
         <div class="provider">
@@ -294,6 +295,7 @@
           <ul>
             <li>Assignments, mentions and review requests</li>
             <li>Failed pipelines</li>
+            <li>Follow-up activity on threads you joined</li>
           </ul>
         </div>
       </div>
@@ -382,7 +384,7 @@ cosign verify-blob `
       <h2>Project structure</h2>
       <div class="body arch">
         <div class="arch-row"><code>Trayage.App</code><span>The WPF and WPF-UI application: tray icon, inbox flyout, Settings window, notifications, and the dependency injection setup.</span></div>
-        <div class="arch-row"><code>Trayage.Core</code><span>Service providers, inbox merging and comparison, the polling service, notification rules, settings, and the DPAPI token store.</span></div>
+        <div class="arch-row"><code>Trayage.Core</code><span>Service providers, inbox merging and comparison, the polling service, notification rules, settings, the DPAPI token store, and weekly release checks.</span></div>
         <div class="arch-row"><code>Trayage.Core.Tests</code><span>xUnit tests for merging, comparison, notification rules, settings, the token store, and each provider's mapping.</span></div>
       </div>
       <p class="stack">Built with .NET 11, WPF, WPF-UI, Octokit, CommunityToolkit.Mvvm and the Windows App SDK.</p>

@@ -40,6 +40,7 @@
       <ul>
         <li><strong>OAuth tokens.</strong> One set per connected account, encrypted with Windows DPAPI so only your Windows account on that PC can read them.</li>
         <li><strong>Settings.</strong> Your poll interval, theme, and the accounts you have connected, along with the repositories each one watches.</li>
+        <li><strong>Read state.</strong> Locally marked-read item IDs so read marks survive restarts and work offline.</li>
         <li><strong>Logs.</strong> A local application log and crash log for troubleshooting. Tokens are never written to them, and Trayage tries to keep account identifiers (your login and user ID on each service) out of them as well.</li>
       </ul>
 
