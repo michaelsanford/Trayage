@@ -81,13 +81,19 @@
              RowButton's flat chrome but at icon size, and reveals itself only on hover or
              keyboard focus so the resting row stays uncluttered. The space it occupies is
              reserved by its column either way, so nothing shifts when it appears. -->
-        <Style x:Key="RowActionButton" TargetType="Button" BasedOn="{StaticResource RowButton}">
+        <!-- Shared chrome only, no triggers: what reveals the button differs between a row
+             (bound to an item) and a group header (bound to a CollectionViewGroup), so each
+             derived style brings its own. -->
+        <Style x:Key="IconActionButtonBase" TargetType="Button" BasedOn="{StaticResource RowButton}">
             <Setter Property="Padding" Value="0" />
             <Setter Property="Width" Value="26" />
             <Setter Property="Height" Value="26" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
             <Setter Property="Visibility" Value="Collapsed" />
+        </Style>
+
+        <Style x:Key="RowActionButton" TargetType="Button" BasedOn="{StaticResource IconActionButtonBase}">
             <Style.Triggers>
                 <!-- Only meaningful while the item is unread; the ancestor is the row or header
                      Button this sits inside. -->
@@ -108,8 +114,10 @@
             </Style.Triggers>
         </Style>
 
-        <!-- As above, for a group header, where there's no IsUnread to gate on. -->
-        <Style x:Key="GroupActionButton" TargetType="Button" BasedOn="{StaticResource RowActionButton}">
+        <!-- As above, for a group header, where there's no IsUnread to gate on. Based on the
+             trigger-less base rather than RowActionButton, whose IsUnread triggers would fail to
+             bind against the group (WPF binding error 40). -->
+        <Style x:Key="GroupActionButton" TargetType="Button" BasedOn="{StaticResource IconActionButtonBase}">
             <Setter Property="Width" Value="24" />
             <Setter Property="Height" Value="24" />
             <Style.Triggers>
@@ -170,11 +178,27 @@
                                 <DataTrigger Binding="{Binding DataContext.Grouping, RelativeSource={RelativeSource AncestorType=ListView}}" Value="Owner">
                                     <Setter Property="Visibility" Value="Visible" />
                                 </DataTrigger>
-                                <DataTrigger Binding="{Binding Items[0].Provider}" Value="Bitbucket">
+                                <!-- Not Items[0].Provider: a group can be momentarily empty
+                                     while the view regroups, and the indexer then throws
+                                     (WPF binding error 17). ItemCount re-evaluates it as the
+                                     group fills. -->
+                                <DataTrigger Value="Bitbucket">
+                                    <DataTrigger.Binding>
+                                        <MultiBinding Converter="{StaticResource GroupProvider}">
+                                            <Binding Path="Items" />
+                                            <Binding Path="ItemCount" />
+                                        </MultiBinding>
+                                    </DataTrigger.Binding>
                                     <Setter Property="Data" Value="{StaticResource BitbucketMarkGeometry}" />
                                     <Setter Property="Fill" Value="{StaticResource BitbucketBlueBrush}" />
                                 </DataTrigger>
-                                <DataTrigger Binding="{Binding Items[0].Provider}" Value="GitLab">
+                                <DataTrigger Value="GitLab">
+                                    <DataTrigger.Binding>
+                                        <MultiBinding Converter="{StaticResource GroupProvider}">
+                                            <Binding Path="Items" />
+                                            <Binding Path="ItemCount" />
+                                        </MultiBinding>
+                                    </DataTrigger.Binding>
                                     <Setter Property="Data" Value="{StaticResource GitLabMarkGeometry}" />
                                     <Setter Property="Fill" Value="{StaticResource GitLabOrangeBrush}" />
                                 </DataTrigger>

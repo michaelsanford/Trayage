@@ -91,3 +91,20 @@ public sealed class GroupCollapsedConverter : IMultiValueConverter
     public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 }
+
+/// <summary>
+/// The provider of an inbox group's first item, or null for an empty group. Replaces a direct
+/// <c>Items[0].Provider</c> binding, whose indexer throws while a group is momentarily empty
+/// during regrouping. Takes the group's items and its item count; the count is there purely so
+/// its change notification re-evaluates the binding as the group fills.
+/// </summary>
+public sealed class GroupProviderConverter : IMultiValueConverter
+{
+    public object? Convert(object?[] values, Type targetType, object? parameter, CultureInfo culture) =>
+        values is [IEnumerable<object> items, ..]
+            ? (items.FirstOrDefault() as InboxItemViewModel)?.Provider
+            : null;
+
+    public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
