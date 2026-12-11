@@ -18,6 +18,7 @@
             <local:EmptyStringToCollapsedConverter x:Key="EmptyStringToCollapsed" />
             <local:RepoSegmentConverter x:Key="RepoSegment" />
             <local:GroupCollapsedConverter x:Key="GroupCollapsed" />
+            <local:GroupProviderConverter x:Key="GroupProvider" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>
