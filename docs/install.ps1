@@ -5,7 +5,8 @@
     %LOCALAPPDATA%\Programs\Trayage over TLS 1.3.
 
 .EXAMPLE
-    irm https://www.michaelsanford.com/Trayage/install.ps1 | iex
+    Invoke-WebRequest https://www.michaelsanford.com/Trayage/install.ps1 -OutFile install.ps1
+    .\install.ps1
 #>
 
 & {
